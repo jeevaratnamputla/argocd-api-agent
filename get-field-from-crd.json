@@ -1,0 +1,156 @@
+{
+  "name": "get-field-from-crd",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -240,
+        64
+      ],
+      "id": "ebb9ed6a-3329-46bf-9275-007e8d9ac008",
+      "name": "execute-workflow"
+    },
+    {
+      "parameters": {
+        "url": "https://raw.githubusercontent.com/gopaljayanthi/docs-for-llm/refs/heads/master/argocd/compressed-argocd-app-crd-without-last-applied-configuration.json",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        112,
+        64
+      ],
+      "id": "4e67b264-5d1f-4663-97a8-795a3626c1a6",
+      "name": "get-argocd-app-crd-json"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Access incoming item\nconst item = items[0].json;\nconst path = item.path;\nconst schema = item.schema;\n\n// Function to follow dot-separated path\nfunction getField(schema, path) {\n  const parts = path.split('.');\n  let current = schema.openAPIV3Schema?.properties;\n\n  for (const part of parts) {\n    if (!current || !current[part]) {\n      return { error: `Field '${part}' not found.` };\n    }\n\n    const node = current[part];\n\n    // Move deeper into `properties` or `items`\n    if (node.properties) {\n      current = node.properties;\n    } else if (node.items) {\n      current = node.items.properties || node.items;\n    } else {\n      return node; // Leaf node\n    }\n  }\n\n  return current;\n}\n\nreturn [\n  {\n    json: {\n      result: getField(schema, path)\n    }\n  }\n];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        512,
+        64
+      ],
+      "id": "cf1661ab-b853-41d6-af5a-2188d9d5a284",
+      "name": "get-field"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "f594a089-7e3d-4c71-bf19-8db386598560",
+              "name": "path",
+              "value": "=status.{{ $('execute-workflow').item.json.query }}",
+              "type": "string"
+            },
+            {
+              "id": "7c88b360-8422-4bda-852c-8b3cf367b6ec",
+              "name": "schema",
+              "value": "={{ $json.spec.versions[0].schema }}",
+              "type": "object"
+            }
+          ]
+        },
+        "options": {
+          "dotNotation": true
+        }
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        320,
+        64
+      ],
+      "id": "48715409-88bf-42ec-9498-2f3e4f346509",
+      "name": "get-path-schema"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        -64,
+        64
+      ],
+      "id": "d9210dc7-7cd2-4933-ada6-ff5e83b9da4f",
+      "name": "No Operation, do nothing"
+    }
+  ],
+  "pinData": {
+    "execute-workflow": [
+      {
+        "json": {
+          "query": "conditions"
+        }
+      }
+    ]
+  },
+  "connections": {
+    "execute-workflow": {
+      "main": [
+        [
+          {
+            "node": "No Operation, do nothing",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "get-argocd-app-crd-json": {
+      "main": [
+        [
+          {
+            "node": "get-path-schema",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "get-path-schema": {
+      "main": [
+        [
+          {
+            "node": "get-field",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "No Operation, do nothing": {
+      "main": [
+        [
+          {
+            "node": "get-argocd-app-crd-json",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "9ffa4c6e-ce6a-41ff-8921-126d1e489b20",
+  "meta": {
+    "instanceId": "922460e40013c6f092a3988f205fbf6b81b562008229459585840f643a0c432c"
+  },
+  "id": "aDhjqXpKngcllSAc",
+  "tags": []
+}

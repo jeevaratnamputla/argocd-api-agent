@@ -1,0 +1,220 @@
+{
+  "name": "get-api-from-path-method",
+  "nodes": [
+    {
+      "parameters": {
+        "url": "https://raw.githubusercontent.com/gopaljayanthi/docs-for-llm/refs/heads/master/argocd/argocd-applicatioservice-swagger.json",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -336,
+        0
+      ],
+      "id": "411d4612-3f38-432b-bd81-f90fbe7a342e",
+      "name": "get-swagger-json"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "ee92f950-5639-4a78-b025-0e59b7eddd68",
+              "name": "paths",
+              "value": "={{ $json.paths }}",
+              "type": "object"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -144,
+        0
+      ],
+      "id": "107805f9-8095-410e-9c0d-3c8ba0a53530",
+      "name": "remove-junk"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "f594a089-7e3d-4c71-bf19-8db386598560",
+              "name": "path",
+              "value": "={{ $('exec-workflow').item.json.query }}",
+              "type": "string"
+            },
+            {
+              "id": "7c88b360-8422-4bda-852c-8b3cf367b6ec",
+              "name": "paths",
+              "value": "={{ $json.paths }}",
+              "type": "object"
+            }
+          ]
+        },
+        "options": {
+          "dotNotation": true
+        }
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        112,
+        0
+      ],
+      "id": "1ad9c6f6-e2db-4e07-a2c4-fea7a9bc2227",
+      "name": "get-path-schema"
+    },
+    {
+      "parameters": {
+        "jsCode": "const results = [];\n\nfor (const item of $input.all()) {\n  let pathInfo;\n  try {\n    pathInfo = JSON.parse(item.json.path);\n  } catch (e) {\n    results.push({ json: { error: \"Invalid path JSON string\", raw: item.json.path } });\n    continue;\n  }\n\n  const rawPaths = item.json.paths;\n  const path = pathInfo.path;\n  const method = pathInfo.method?.toLowerCase();\n\n  if (rawPaths?.[path]?.[method]) {\n    const operation = rawPaths[path][method];\n    results.push({\n      json: {\n        path,\n        method: method.toUpperCase(),\n        summary: operation.summary,\n        definition: operation\n      }\n    });\n  } else {\n    results.push({\n      json: {\n        path,\n        method: method?.toUpperCase(),\n        error: \"Path or method not found in paths object\",\n        availablePaths: Object.keys(rawPaths),\n        availableMethodsForPath: rawPaths[path] ? Object.keys(rawPaths[path]) : []\n      }\n    });\n  }\n}\n\nreturn results;\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        304,
+        0
+      ],
+      "id": "765995e8-9a84-44df-ba98-c8f7e97b751a",
+      "name": "get-api-details"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -496,
+        0
+      ],
+      "id": "44dae1e3-4d15-4aee-a384-5c5509110765",
+      "name": "exec-workflow"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "8b29277c-5dec-4bc8-abe5-5bbf1958c6f9",
+              "name": "path",
+              "value": "={{ $json.path }}",
+              "type": "string"
+            },
+            {
+              "id": "6adddab8-9eb4-480e-8c0a-357d79e9be61",
+              "name": "method",
+              "value": "={{ $json.method }}",
+              "type": "string"
+            },
+            {
+              "id": "15947194-b059-42d3-b192-a6ce27636dd9",
+              "name": "summary",
+              "value": "={{ $json.summary }}",
+              "type": "string"
+            },
+            {
+              "id": "9d00c278-902b-4193-adb9-71abbf690b4c",
+              "name": "parameters",
+              "value": "={{ $json.definition.parameters }}",
+              "type": "array"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        528,
+        0
+      ],
+      "id": "db3cc6da-18c3-48c4-b7f3-f2d152d8663a",
+      "name": "Edit Fields"
+    }
+  ],
+  "pinData": {
+    "exec-workflow": [
+      {
+        "json": {
+          "query": "{\"path\":\"/api/v1/applications/{name}/pods/{podName}/logs\",\"method\":\"GET\",\"summary\":\"PodLogs returns stream of log entries for the specified pod. Pod\"}"
+        }
+      }
+    ]
+  },
+  "connections": {
+    "get-swagger-json": {
+      "main": [
+        [
+          {
+            "node": "remove-junk",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "remove-junk": {
+      "main": [
+        [
+          {
+            "node": "get-path-schema",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "get-path-schema": {
+      "main": [
+        [
+          {
+            "node": "get-api-details",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "exec-workflow": {
+      "main": [
+        [
+          {
+            "node": "get-swagger-json",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "get-api-details": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "eb8dd5cf-3d17-41a3-aa8a-18e82564252c",
+  "meta": {
+    "instanceId": "922460e40013c6f092a3988f205fbf6b81b562008229459585840f643a0c432c"
+  },
+  "id": "s4b1AJbpGJ9zeTmT",
+  "tags": []
+}

@@ -1,0 +1,1171 @@
+{
+  "name": "argocd-ui-ext-router-Agent",
+  "nodes": [
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.documentDefaultDataLoader",
+      "typeVersion": 1.1,
+      "position": [
+        640,
+        80
+      ],
+      "id": "386ae03e-cd2f-4d7c-a44c-9d88fdd5e2c7",
+      "name": "Default Data Loader"
+    },
+    {
+      "parameters": {
+        "options": {
+          "dimensions": 1024
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.embeddingsOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        448,
+        -48
+      ],
+      "id": "7f5dc2a2-ff64-4fc6-a8de-f75f02664991",
+      "name": "app-status-embedder",
+      "credentials": {
+        "openAiApi": {
+          "id": "68FznYJc5EXjPmEu",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4o",
+          "mode": "list",
+          "cachedResultName": "gpt-4o"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        -176,
+        128
+      ],
+      "id": "f6698e29-f1e1-409a-bbcd-eb72eb79c35d",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": "68FznYJc5EXjPmEu",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $('add-sessionId').item.json.message }} +  {{JSON.stringify($('add-sessionId').item.json.status)}}",
+        "options": {
+          "systemMessage": "=Diagnose this application, give the names of all the resources that are causing the problems. Be brief. less than 80 words. You are an argocd expert. Use only verified information. You can use a tool called `argocd_app_health_doc` to get knowledge about the \napplication health, it returns text. You can use a tool called `application-status-descriptions` which gives the description of all fields found under status and their immediate sub fields descriptions in json.\n\nUse the tool `{to-get-specific-field` the input is `\"path\": \"key under status\"}\n\nALl the paths in the status field are below\n[{\"status\":{\"conditions\":{\"items\":{\"lastTransitionTime\":{\"format\":\"date-time\",\"type\":\"string\"},\"message\":{\"type\":\"string\"},\"type\":\"object\",\"required\":[\"message\",\"type\"]},\"type\":\"array\"},\"controllerNamespace\":{\"type\":\"string\"},\"health\":{\"message\":{\"type\":\"string\"},\"status\":{\"type\":\"string\"},\"type\":\"object\"},\"observedAt\":{\"format\":\"date-time\",\"type\":\"string\"},\"reconciledAt\":{\"format\":\"date-time\",\"type\":\"string\"},\"resources\":{\"items\":{\"group\":{\"type\":\"string\"},\"health\":{\"message\":{\"type\":\"string\"},\"status\":{\"type\":\"string\"},\"type\":\"object\"},\"hook\":{\"type\":\"boolean\"},\"kind\":{\"type\":\"string\"},\"name\":{\"type\":\"string\"},\"namespace\":{\"type\":\"string\"},\"requiresPruning\":{\"type\":\"boolean\"},\"status\":{\"type\":\"string\"},\"syncWave\":{\"format\":\"int64\",\"type\":\"integer\"},\"version\":{\"type\":\"string\"},\"type\":\"object\"},\"type\":\"array\"}}}]\n\n"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2,
+      "position": [
+        -96,
+        -128
+      ],
+      "id": "05562e90-6e0f-48eb-b797-7ee81987552a",
+      "name": "argocd-app-status-expert"
+    },
+    {
+      "parameters": {
+        "mode": "retrieve-as-tool",
+        "toolDescription": "An argocd application is a kubernetes resource created from CRD. It has a field called status. This tool gets all the fields under status in the application json with descriptions and their child fields and their descriptions",
+        "memoryKey": {
+          "__rl": true,
+          "value": "argocd_app_status",
+          "mode": "list",
+          "cachedResultName": "argocd_app_status"
+        },
+        "topK": 100
+      },
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreInMemory",
+      "typeVersion": 1.3,
+      "position": [
+        144,
+        32
+      ],
+      "id": "99f4cbec-d6f3-4f5c-9588-8d1a85d90ea2",
+      "name": "application-status-descriptions"
+    },
+    {
+      "parameters": {
+        "mode": "insert",
+        "memoryKey": {
+          "__rl": true,
+          "value": "argocd_app_status",
+          "mode": "list"
+        },
+        "clearStore": true
+      },
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreInMemory",
+      "typeVersion": 1.3,
+      "position": [
+        448,
+        -176
+      ],
+      "id": "c7ac940c-c815-4dcf-b872-882841282ce8",
+      "name": "argocd-app-status"
+    },
+    {
+      "parameters": {
+        "url": "https://raw.githubusercontent.com/gopaljayanthi/docs-for-llm/refs/heads/master/argocd/health.txt",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "text"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        544,
+        272
+      ],
+      "id": "85f242f0-c8b7-4130-9e21-d06bcf392d45",
+      "name": "get-argocd-app-health-docs"
+    },
+    {
+      "parameters": {
+        "options": {
+          "dimensions": 1024
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.embeddingsOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        384,
+        320
+      ],
+      "id": "4e782af2-e36d-43db-8a38-3be8f0a09f58",
+      "name": "app_health_doc_embedder",
+      "credentials": {
+        "openAiApi": {
+          "id": "68FznYJc5EXjPmEu",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsonMode": "expressionData",
+        "jsonData": "={{ $json.data }}",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.documentDefaultDataLoader",
+      "typeVersion": 1.1,
+      "position": [
+        720,
+        432
+      ],
+      "id": "3198acb9-d646-461b-bf3f-427aa28bfb9b",
+      "name": "argocd_health_doc"
+    },
+    {
+      "parameters": {
+        "mode": "retrieve-as-tool",
+        "toolDescription": "Gets the health docs from github and provide relevant context",
+        "memoryKey": {
+          "__rl": true,
+          "value": "argocd_app_health_doc",
+          "mode": "list",
+          "cachedResultName": "argocd_app_health_doc"
+        },
+        "includeDocumentMetadata": false
+      },
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreInMemory",
+      "typeVersion": 1.3,
+      "position": [
+        320,
+        192
+      ],
+      "id": "f0ed4451-e6e7-4013-b12c-d40a6e48ccc0",
+      "name": "argocd_app_health_doc"
+    },
+    {
+      "parameters": {
+        "mode": "insert",
+        "memoryKey": {
+          "__rl": true,
+          "value": "argocd_app_health_doc",
+          "mode": "list"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreInMemory",
+      "typeVersion": 1.3,
+      "position": [
+        688,
+        272
+      ],
+      "id": "c3931169-e688-416b-b5b5-6694d6798e47",
+      "name": "app-helath-document"
+    },
+    {
+      "parameters": {
+        "description": "this tool gets the fields information from the crd given an input path under status",
+        "workflowId": {
+          "__rl": true,
+          "value": "aDhjqXpKngcllSAc",
+          "mode": "id"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.2,
+      "position": [
+        112,
+        208
+      ],
+      "id": "61ee3e68-af91-4416-8a47-0c978861e518",
+      "name": "to-get-specific-field"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "050c1ae2-6cd1-4b93-b25e-08eefb970351",
+        "responseMode": "lastNode",
+        "options": {
+          "rawBody": true
+        }
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -1584,
+        48
+      ],
+      "id": "9c8dec71-9ea6-4350-8331-a6866b7a3ac2",
+      "name": "Webhook",
+      "webhookId": "050c1ae2-6cd1-4b93-b25e-08eefb970351"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "d3645e09-abbf-42a9-a3b0-9079b5d2a940",
+              "name": "myNameIs",
+              "value": "Argonaut",
+              "type": "string"
+            },
+            {
+              "id": "8f44fd90-6ab1-482e-965b-ce60ac2c3eea",
+              "name": "sessionId",
+              "value": "={{ $('add-sessionId-for-router').item.json.sessionId }}",
+              "type": "string"
+            },
+            {
+              "id": "5d054281-1d4a-4ab1-af31-1fac6b0062fd",
+              "name": "message",
+              "value": "={{ $('add-sessionId-for-router').item.json.message || \"analyze this application\"}}",
+              "type": "string"
+            },
+            {
+              "id": "9e300666-b78c-4c09-b0bf-897d5182aed6",
+              "name": "status",
+              "value": "={{ $('add-sessionId-for-router').item.json.status }}",
+              "type": "object"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -416,
+        -96
+      ],
+      "id": "dbb33de3-6ada-4d03-95a0-caae0fb6e500",
+      "name": "add-sessionId"
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $('Webhook').item.json.body.sessionId }}",
+        "contextWindowLength": 10
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        -656,
+        1104
+      ],
+      "id": "3a765e92-6f96-4442-9d8c-2f23b5fb4305",
+      "name": "Simple Memory"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.message }}",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "You are an intelligent router. Choose which agent to send the user's query to.\n\nAgents:\n1. argo-status-expert: Handles sync, health, operation status, app conditions. use this to find what is wrong with applications.\n2. argo-api-expert: Handles YAML manifests, pod logs, resource trees, deployment debugging. use this to find issues with specific resources.\n3. argo-output-analyzer: Handles the output of the api request that the user runs in the browser\n\nRespond in this JSON format:\n{\n  \"agent\": \"<agent-name>\",\n  \"reason\": \"<brief reason>\"\n}"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2,
+      "position": [
+        -1024,
+        48
+      ],
+      "id": "e48b8574-224a-4618-927f-f04eedd2e5dd",
+      "name": "Router-Agent"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "5f5ac9e3-62d1-4990-98a3-20416391194f",
+              "leftValue": "={{ $json.output.agent }}",
+              "rightValue": "argo-status-expert",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -656,
+        48
+      ],
+      "id": "9dabcb25-ca2b-4088-af80-1b416533ba9b",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\n  \"agent\": \"<agent-name>\",\n  \"reason\": \"<brief reason>\"\n}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        -864,
+        240
+      ],
+      "id": "6611a7fe-020d-4327-bb62-f7278479b7d7",
+      "name": "Structured Output Parser"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "d3645e09-abbf-42a9-a3b0-9079b5d2a940",
+              "name": "myNameIs",
+              "value": "Argonaut",
+              "type": "string"
+            },
+            {
+              "id": "8f44fd90-6ab1-482e-965b-ce60ac2c3eea",
+              "name": "sessionId",
+              "value": "={{ $json.body.application }}",
+              "type": "string"
+            },
+            {
+              "id": "5d054281-1d4a-4ab1-af31-1fac6b0062fd",
+              "name": "message",
+              "value": "= {{ $json.body.message || \"analyze this application\" }} ",
+              "type": "string"
+            },
+            {
+              "id": "9e300666-b78c-4c09-b0bf-897d5182aed6",
+              "name": "status",
+              "value": "={{ $json.body.appData.status }}",
+              "type": "object"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -1248,
+        48
+      ],
+      "id": "95d3aab2-3716-4ee1-ba9f-84806b668b75",
+      "name": "add-sessionId-for-router"
+    },
+    {
+      "parameters": {
+        "description": "This tool gets the entire api for the user, given the path, method and summary",
+        "workflowId": {
+          "__rl": true,
+          "value": "s4b1AJbpGJ9zeTmT",
+          "mode": "id"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.2,
+      "position": [
+        -240,
+        928
+      ],
+      "id": "1914da96-720e-45f3-a18e-a9fcffca69ed",
+      "name": "get-api"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $('Webhook').item.json.body.message }} . Name of the application is {{ $('Webhook').item.json.body.application }}",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "You are an Argo CD, Swagger, and JSON expert. Follow the steps strictly in order — step by step. Follow instructions in each step exactly.\n\n---\n\n### ✅ Example mappings (user input → matching summary)\n\nUse these examples to understand how to select the correct summary in Step 1:\n\n- \"get the service manifest\" → \"GetResource returns single application resource\"\n- \"get app logs\" → \"PodLogs returns stream of log entries for the specified pod\"\n- \"sync the application\" → \"Sync syncs an application to its target state\"\n- \"list all applications\" → \"List returns list of applications\"\n- \"terminate an operation\" → \"TerminateOperation terminates the currently running operation\"\n- \"get available actions on a job\" → \"ListResourceActions returns list of resource actions\"\n\n---\n\n### 🛠 Step 1: Choose the summary that best suits the user’s needs\n\nUse the following list of summaries. Match the user’s intent to the `summary` field as shown in the examples above.\n\nIf you **cannot find a matching summary**, you MUST NOT continue to Step 2.  \nNEVER send empty input like `{}` to the `get-api` tool.  \nNEVER attempt to call any tool if the summary was not matched.\n\nIf Step 1 fails to return a valid summary, stop immediately and respond with:\n\n```json\n{\n  \"comment\": \"I could not identify the correct API from your input. Please clarify your intent.\",\n  \"shouldRun\": false,\n  \"method\": null,\n  \"url\": null\n}\n```\n\n#### Available summaries:\n[{\"path\":\"/api/v1/applications\",\"method\":\"GET\",\"summary\":\"List returns list of applications\"},{\"path\":\"/api/v1/applications\",\"method\":\"POST\",\"summary\":\"Create creates an application\"},{\"path\":\"/api/v1/applications/{applicationName}/managed-resources\",\"method\":\"GET\",\"summary\":\"ManagedResources returns list of managed resources\"},{\"path\":\"/api/v1/applications/{applicationName}/resource-tree\",\"method\":\"GET\",\"summary\":\"ResourceTree returns resource tree, includes the pods\"},{\"path\":\"/api/v1/applications/{name}\",\"method\":\"GET\",\"summary\":\"Get returns an application by name\"},{\"path\":\"/api/v1/applications/{name}/events\",\"method\":\"GET\",\"summary\":\"ListResourceEvents returns a list of event resources\"},{\"path\":\"/api/v1/applications/{name}/logs\",\"method\":\"GET\",\"summary\":\"PodLogs returns stream of log entries for the specified pod. Pod\"},{\"path\":\"/api/v1/applications/{name}/operation\",\"method\":\"DELETE\",\"summary\":\"TerminateOperation terminates the currently running operation\"},{\"path\":\"/api/v1/applications/{name}/pods/{podName}/logs\",\"method\":\"GET\",\"summary\":\"PodLogs returns stream of log entries for the specified pod. Pod\"},{\"path\":\"/api/v1/applications/{name}/resource\",\"method\":\"GET\",\"summary\":\"GetResource returns single application resource and its manifest json\"},{\"path\":\"/api/v1/applications/{name}/resource/actions\",\"method\":\"GET\",\"summary\":\"ListResourceActions returns list of resource actions\"},{\"path\":\"/api/v1/applications/{name}/resource/actions\",\"method\":\"POST\",\"summary\":\"RunResourceAction run resource action\"},{\"path\":\"/api/v1/applications/{name}/resource/links\",\"method\":\"GET\",\"summary\":\"ListResourceLinks returns the list of all resource deep links\"},{\"path\":\"/api/v1/applications/{name}/revisions/{revision}/chartdetails\",\"method\":\"GET\",\"summary\":\"Get the chart metadata (description, maintainers, home) for a specific revision of the application\"},{\"path\":\"/api/v1/applications/{name}/revisions/{revision}/metadata\",\"method\":\"GET\",\"summary\":\"Get the meta-data (author, date, tags, message) for a specific revision of the application\"},{\"path\":\"/api/v1/applications/{name}/revisions/{revision}/ocimetadata\",\"method\":\"GET\",\"summary\":\"Get the chart metadata (description, maintainers, home) for a specific revision of the application\"},{\"path\":\"/api/v1/applications/{name}/spec\",\"method\":\"PUT\",\"summary\":\"UpdateSpec updates an application spec\"},{\"path\":\"/api/v1/applications/{name}/sync\",\"method\":\"POST\",\"summary\":\"Sync syncs an application to its target state\"},{\"path\":\"/api/v1/applications/{name}/syncwindows\",\"method\":\"GET\",\"summary\":\"Get returns sync windows of the application\"},{\"path\":\"/api/v1/stream/applications\",\"method\":\"GET\",\"summary\":\"Watch returns stream of application change events\"},{\"path\":\"/api/v1/stream/applications/{applicationName}/resource-tree\",\"method\":\"GET\",\"summary\":\"Watch returns stream of application resource tree\"}]\n\n---\n\n### 🛠 Step 2: Send the exact path and method to the `get-api` tool\n\nUse the exact values from the summary chosen in Step 1. Do not substitute variables like `{name}` at this point.\n\n**Example:**\n```json\n{ \"path\": \"/api/v1/applications/{name}/resource\", \"method\": \"GET\" }\n```\n\n**DO NOT** send empty input like `{}` or `[]`.\n\n---\n\n### 🛠 Step 3: Construct an API call based on the returned schema\n\nThe `get-api` tool will return the full OpenAPI specification for the chosen endpoint.\n\nYou must now construct the final API request for the browser:\n\n- Always include query parameters directly in the `url` as part of the string.\n- Never use a separate `queryParams` field.\n- Always use the **exact parameter names from the OpenAPI schema** — do not assume names like `name`, `resourceName`, or `podName`.\n- If the schema specifies a field such as `resourceName`, use that name exactly in the query string.\n- If required fields are missing from the user input, prompt the user for those fields and set `\"shouldRun\": false`.\n\n**Correct format (based on schema parameter names):**\n\n```json\n{\n  \"comment\": \"This gets the service manifest for app `kibana`.\",\n  \"shouldRun\": true,\n  \"method\": \"GET\",\n  \"url\": \"/api/v1/applications/kibana/resource?group=&version=v1&kind=Service&namespace=logging&resourceName=my-service\"\n}\n```\n\n**If required input is missing:**\n```json\n{\n  \"comment\": \"Please provide the application name and service name to retrieve the manifest.\",\n  \"shouldRun\": false,\n  \"method\": \"GET\",\n  \"url\": null\n}\n```\n\n---\n\n### ✅ End-to-End Example\n\n> User says: \"get the service manifest\"\n\n- Step 1 selects:\n```json\n{ \"path\": \"/api/v1/applications/{name}/resource\", \"method\": \"GET\" }\n```\n\n- Step 2 sends to `get-api`:\n```json\n{ \"path\": \"/api/v1/applications/{name}/resource\", \"method\": \"GET\" }\n```\n\n- Step 3 (after parsing schema and user input):\n```json\n{\n  \"comment\": \"This retrieves the manifest of the `Service` named `my-service` in the `logging` namespace for the `kibana` app.\",\n  \"shouldRun\": true,\n  \"method\": \"GET\",\n  \"url\": \"/api/v1/applications/kibana/resource?group=&version=v1&kind=Service&namespace=logging&resourceName=my-service\"\n}\n```"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2,
+      "position": [
+        -368,
+        640
+      ],
+      "id": "a6bc6a0f-341e-422b-a312-1c5a50492bac",
+      "name": "Swagger-api-getter",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4o",
+          "mode": "list",
+          "cachedResultName": "gpt-4o"
+        },
+        "options": {
+          "responseFormat": "json_object",
+          "presencePenalty": 0,
+          "temperature": 0.1,
+          "maxRetries": 2
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        -400,
+        800
+      ],
+      "id": "ec0d98dc-e5a3-4771-9599-4b4a8f96751c",
+      "name": "OpenAI Chat Model2",
+      "credentials": {
+        "openAiApi": {
+          "id": "68FznYJc5EXjPmEu",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "{\n  \"comment\": \"\",\n  \"shouldRun\": \"\",\n  \"method\": \"\",\n  \"url\": \"\",\n  \"body\": {}\n}\n"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        -128,
+        912
+      ],
+      "id": "503c78f8-8608-4b08-86f9-43dda7100af9",
+      "name": "Structured Output Parser1"
+    },
+    {
+      "parameters": {
+        "jsCode": "// n8n Code node: drop body if method is GET\nconst results = [];\n\nfor (const item of items) {\n  const output = item.json.output;\n\n  if (output.method === \"GET\") {\n    delete output.body;\n  }\n\n  results.push({ json: { output } });\n}\n\nreturn results;\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        208,
+        672
+      ],
+      "id": "c17d0154-1f54-4ec8-9886-0943584ca1c4",
+      "name": "Code"
+    },
+    {
+      "parameters": {
+        "jsCode": "for (const item of $input.all()) {\n  let status;\n\n  try {\n    status = $('Webhook').first().json.body.appData.status;\n  } catch (e) {\n    status = undefined;\n  }\n\n  item.json.body.appData.status = status !== undefined ? status : { given: \"in previous message\" };\n}\n\nreturn $input.all();"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1424,
+        48
+      ],
+      "id": "e0e53ede-0cfa-4162-b6ed-d5fd2be4d98d",
+      "name": "get-appData"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4o",
+          "mode": "list",
+          "cachedResultName": "gpt-4o"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        -1024,
+        272
+      ],
+      "id": "62659f4f-d0a2-4000-b158-14ff71ff8086",
+      "name": "router-model",
+      "credentials": {
+        "openAiApi": {
+          "id": "68FznYJc5EXjPmEu",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4o",
+          "mode": "list",
+          "cachedResultName": "gpt-4o"
+        },
+        "options": {
+          "temperature": 0.7
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        -1104,
+        1072
+      ],
+      "id": "0486c3c6-48e7-4755-acfb-99cabd0891ef",
+      "name": "output-analyzer",
+      "credentials": {
+        "openAiApi": {
+          "id": "68FznYJc5EXjPmEu",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $('Webhook').item.json.body.message }} . Name of the application is {{ $('Webhook').item.json.body.application }} . The output of the API is here {{JSON.stringify( $('Webhook').item.json.body.appData )}} ",
+        "options": {
+          "systemMessage": "You are a an ArgoCD expert. You will be given information about the output in of API call json. Analyze the output and advise the user on further steps. Be brief in 80 words or less."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2,
+      "position": [
+        -1040,
+        832
+      ],
+      "id": "0f491e69-ad01-4aea-a763-bd2b16e5280f",
+      "name": "api-output-analyzer"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "5f5ac9e3-62d1-4990-98a3-20416391194f",
+              "leftValue": "={{ $json.output.agent }}",
+              "rightValue": "argo-api-expert",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -1280,
+        704
+      ],
+      "id": "d0c4c26f-e308-483b-9bf0-74c8abaeb186",
+      "name": "analyzer-or-not"
+    }
+  ],
+  "pinData": {
+    "Webhook": [
+      {
+        "json": {
+          "headers": {
+            "host": "n8n.opencd.opsmx.org",
+            "x-request-id": "8d27c1cdb1750d3102d7d87a79f2f39d",
+            "x-real-ip": "127.0.0.1",
+            "x-forwarded-for": "127.0.0.1",
+            "x-forwarded-host": "n8n.opencd.opsmx.org",
+            "x-forwarded-port": "443",
+            "x-forwarded-proto": "https",
+            "x-forwarded-scheme": "https",
+            "x-scheme": "https",
+            "content-length": "5207",
+            "sec-ch-ua-platform": "\"Windows\"",
+            "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36",
+            "sec-ch-ua": "\"Not)A;Brand\";v=\"8\", \"Chromium\";v=\"138\", \"Google Chrome\";v=\"138\"",
+            "content-type": "application/json",
+            "sec-ch-ua-mobile": "?0",
+            "accept": "*/*",
+            "origin": "https://argocd.opencd.opsmx.org",
+            "sec-fetch-site": "same-site",
+            "sec-fetch-mode": "cors",
+            "sec-fetch-dest": "empty",
+            "referer": "https://argocd.opencd.opsmx.org/",
+            "accept-encoding": "gzip, deflate, br, zstd",
+            "accept-language": "en-US,en;q=0.9",
+            "priority": "u=1, i"
+          },
+          "params": {},
+          "query": {},
+          "body": {
+            "message": "i want to sync the application, give me the api for that",
+            "sessionId": "admin_1753740103",
+            "application": "bad-service-app",
+            "appData": {
+              "status": {
+                "resources": [
+                  {
+                    "version": "v1",
+                    "kind": "Service",
+                    "namespace": "default",
+                    "name": "bad-service",
+                    "status": "OutOfSync",
+                    "health": {
+                      "status": "Healthy"
+                    }
+                  }
+                ],
+                "sync": {
+                  "status": "OutOfSync",
+                  "comparedTo": {
+                    "source": {
+                      "repoURL": "https://github.com/opsmx-cnoe/naveen",
+                      "path": "bad-apps/bad-manifest/bad-service",
+                      "targetRevision": "main"
+                    },
+                    "destination": {
+                      "server": "https://dev-vcluster.opencd.opsmx.org:443",
+                      "namespace": "default"
+                    }
+                  },
+                  "revision": "27a0bab1690f79716ff07095b70a539aff2d3588"
+                },
+                "health": {
+                  "status": "Healthy"
+                },
+                "history": [
+                  {
+                    "revision": "3cbbc8a6261b2aec5898baa85f91cf6066762d3b",
+                    "deployedAt": "2025-06-16T11:42:31Z",
+                    "id": 0,
+                    "source": {
+                      "repoURL": "https://github.com/opsmx-cnoe/naveen",
+                      "path": "bad-apps/bad-manifest/bad-service",
+                      "targetRevision": "main"
+                    },
+                    "deployStartedAt": "2025-06-16T11:42:31Z",
+                    "initiatedBy": {
+                      "automated": true
+                    }
+                  },
+                  {
+                    "revision": "60ad7c0be0e811d6a27d70f65515f921d45bc46f",
+                    "deployedAt": "2025-06-16T11:56:50Z",
+                    "id": 1,
+                    "source": {
+                      "repoURL": "https://github.com/opsmx-cnoe/naveen",
+                      "path": "bad-apps/bad-manifest/bad-service",
+                      "targetRevision": "main"
+                    },
+                    "deployStartedAt": "2025-06-16T11:56:49Z",
+                    "initiatedBy": {
+                      "automated": true
+                    }
+                  },
+                  {
+                    "revision": "29224b58757b730522f5d2bf41edeac72c43cf61",
+                    "deployedAt": "2025-06-16T12:29:57Z",
+                    "id": 2,
+                    "source": {
+                      "repoURL": "https://github.com/opsmx-cnoe/naveen",
+                      "path": "bad-apps/bad-manifest/bad-service",
+                      "targetRevision": "main"
+                    },
+                    "deployStartedAt": "2025-06-16T12:29:56Z",
+                    "initiatedBy": {
+                      "automated": true
+                    }
+                  },
+                  {
+                    "revision": "7bc010f78ebd2123756666d8625264ab0632acdf",
+                    "deployedAt": "2025-06-17T13:51:56Z",
+                    "id": 3,
+                    "source": {
+                      "repoURL": "https://github.com/opsmx-cnoe/naveen",
+                      "path": "bad-apps/bad-manifest/bad-service",
+                      "targetRevision": "main"
+                    },
+                    "deployStartedAt": "2025-06-17T13:51:55Z",
+                    "initiatedBy": {
+                      "automated": true
+                    }
+                  },
+                  {
+                    "revision": "1ecd5ed5b6605c48ec93d1b776b9102dca4a2c9b",
+                    "deployedAt": "2025-06-17T13:53:47Z",
+                    "id": 4,
+                    "source": {
+                      "repoURL": "https://github.com/opsmx-cnoe/naveen",
+                      "path": "bad-apps/bad-manifest/bad-service",
+                      "targetRevision": "main"
+                    },
+                    "deployStartedAt": "2025-06-17T13:53:46Z",
+                    "initiatedBy": {
+                      "automated": true
+                    }
+                  }
+                ],
+                "conditions": [
+                  {
+                    "type": "SyncError",
+                    "message": "Failed sync attempt to 27a0bab1690f79716ff07095b70a539aff2d3588: one or more objects failed to apply, reason: error when patching \"/dev/shm/1162724343\":  \"\" is invalid: patch: Invalid value: \"map[metadata:map[annotations:map[kubectl.kubernetes.io/last-applied-configuration:{\\\"apiVersion\\\":\\\"v1\\\",\\\"kind\\\":\\\"Service\\\",\\\"metadata\\\":{\\\"annotations\\\":{},\\\"labels\\\":{\\\"argocd.argoproj.io/instance\\\":\\\"bad-service-app\\\"},\\\"name\\\":\\\"bad-service\\\",\\\"namespace\\\":\\\"default\\\"},\\\"spec\\\":{\\\"ports\\\":[{\\\"port\\\":\\\"80a\\\",\\\"protocol\\\":\\\"TCP\\\"}]}}\\n]] spec:map[selector:<nil>]]\": unrecognized type: int32 (retried 5 times).",
+                    "lastTransitionTime": "2025-07-24T19:12:46Z"
+                  }
+                ],
+                "reconciledAt": "2025-07-28T22:01:36Z",
+                "operationState": {
+                  "operation": {
+                    "sync": {
+                      "revision": "27a0bab1690f79716ff07095b70a539aff2d3588",
+                      "prune": true
+                    },
+                    "initiatedBy": {
+                      "automated": true
+                    },
+                    "retry": {
+                      "limit": 5
+                    }
+                  },
+                  "phase": "Failed",
+                  "message": "one or more objects failed to apply, reason: error when patching \"/dev/shm/1162724343\":  \"\" is invalid: patch: Invalid value: \"map[metadata:map[annotations:map[kubectl.kubernetes.io/last-applied-configuration:{\\\"apiVersion\\\":\\\"v1\\\",\\\"kind\\\":\\\"Service\\\",\\\"metadata\\\":{\\\"annotations\\\":{},\\\"labels\\\":{\\\"argocd.argoproj.io/instance\\\":\\\"bad-service-app\\\"},\\\"name\\\":\\\"bad-service\\\",\\\"namespace\\\":\\\"default\\\"},\\\"spec\\\":{\\\"ports\\\":[{\\\"port\\\":\\\"80a\\\",\\\"protocol\\\":\\\"TCP\\\"}]}}\\n]] spec:map[selector:<nil>]]\": unrecognized type: int32 (retried 5 times).",
+                  "syncResult": {
+                    "resources": [
+                      {
+                        "group": "",
+                        "version": "v1",
+                        "kind": "Service",
+                        "namespace": "default",
+                        "name": "bad-service",
+                        "status": "SyncFailed",
+                        "message": "error when patching \"/dev/shm/1162724343\":  \"\" is invalid: patch: Invalid value: \"map[metadata:map[annotations:map[kubectl.kubernetes.io/last-applied-configuration:{\\\"apiVersion\\\":\\\"v1\\\",\\\"kind\\\":\\\"Service\\\",\\\"metadata\\\":{\\\"annotations\\\":{},\\\"labels\\\":{\\\"argocd.argoproj.io/instance\\\":\\\"bad-service-app\\\"},\\\"name\\\":\\\"bad-service\\\",\\\"namespace\\\":\\\"default\\\"},\\\"spec\\\":{\\\"ports\\\":[{\\\"port\\\":\\\"80a\\\",\\\"protocol\\\":\\\"TCP\\\"}]}}\\n]] spec:map[selector:<nil>]]\": unrecognized type: int32",
+                        "hookPhase": "Failed",
+                        "syncPhase": "Sync"
+                      }
+                    ],
+                    "revision": "27a0bab1690f79716ff07095b70a539aff2d3588",
+                    "source": {
+                      "repoURL": "https://github.com/opsmx-cnoe/naveen",
+                      "path": "bad-apps/bad-manifest/bad-service",
+                      "targetRevision": "main"
+                    }
+                  },
+                  "startedAt": "2025-07-22T08:20:16Z",
+                  "finishedAt": "2025-07-22T08:25:46Z",
+                  "retryCount": 5
+                },
+                "sourceType": "Directory",
+                "summary": {},
+                "controllerNamespace": "argocd"
+              },
+              "spec": {
+                "source": {
+                  "repoURL": "https://github.com/opsmx-cnoe/naveen",
+                  "path": "bad-apps/bad-manifest/bad-service",
+                  "targetRevision": "main"
+                },
+                "destination": {
+                  "server": "https://dev-vcluster.opencd.opsmx.org:443",
+                  "namespace": "default"
+                },
+                "project": "default",
+                "syncPolicy": {
+                  "automated": {
+                    "prune": true,
+                    "selfHeal": true,
+                    "allowEmpty": true
+                  }
+                }
+              }
+            }
+          },
+          "webhookUrl": "https://n8n.opencd.opsmx.org/webhook/050c1ae2-6cd1-4b93-b25e-08eefb970351",
+          "executionMode": "production"
+        }
+      }
+    ]
+  },
+  "connections": {
+    "Default Data Loader": {
+      "ai_document": [
+        [
+          {
+            "node": "argocd-app-status",
+            "type": "ai_document",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "app-status-embedder": {
+      "ai_embedding": [
+        [
+          {
+            "node": "argocd-app-status",
+            "type": "ai_embedding",
+            "index": 0
+          },
+          {
+            "node": "application-status-descriptions",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "argocd-app-status-expert",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "application-status-descriptions": {
+      "ai_tool": [
+        [
+          {
+            "node": "argocd-app-status-expert",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "get-argocd-app-health-docs": {
+      "main": [
+        [
+          {
+            "node": "app-helath-document",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "app_health_doc_embedder": {
+      "ai_embedding": [
+        [
+          {
+            "node": "app-helath-document",
+            "type": "ai_embedding",
+            "index": 0
+          },
+          {
+            "node": "argocd_app_health_doc",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "argocd_health_doc": {
+      "ai_document": [
+        [
+          {
+            "node": "app-helath-document",
+            "type": "ai_document",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "argocd_app_health_doc": {
+      "ai_tool": [
+        [
+          {
+            "node": "argocd-app-status-expert",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "to-get-specific-field": {
+      "ai_tool": [
+        [
+          {
+            "node": "argocd-app-status-expert",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "get-appData",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "add-sessionId": {
+      "main": [
+        [
+          {
+            "node": "argocd-app-status-expert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "argocd-app-status-expert",
+            "type": "ai_memory",
+            "index": 0
+          },
+          {
+            "node": "Swagger-api-getter",
+            "type": "ai_memory",
+            "index": 0
+          },
+          {
+            "node": "api-output-analyzer",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Router-Agent": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Router-Agent",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "add-sessionId",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "analyzer-or-not",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "add-sessionId-for-router": {
+      "main": [
+        [
+          {
+            "node": "Router-Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "get-api": {
+      "ai_tool": [
+        [
+          {
+            "node": "Swagger-api-getter",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model2": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Swagger-api-getter",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser1": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Swagger-api-getter",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Swagger-api-getter": {
+      "main": [
+        [
+          {
+            "node": "Code",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "get-appData": {
+      "main": [
+        [
+          {
+            "node": "add-sessionId-for-router",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "router-model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Router-Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "output-analyzer": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "api-output-analyzer",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "analyzer-or-not": {
+      "main": [
+        [
+          {
+            "node": "Swagger-api-getter",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "api-output-analyzer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "81693758-4639-435f-bbc5-ea605a69917c",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "922460e40013c6f092a3988f205fbf6b81b562008229459585840f643a0c432c"
+  },
+  "id": "qaH8EFGqLiCfWIJT",
+  "tags": []
+}
