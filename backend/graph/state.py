@@ -10,6 +10,7 @@ class GraphState(TypedDict, total=False):
     sessionId: str
     message: str
     status: Dict[str, Any]
+    spec: Dict[str, Any]
 
     router_output: Dict[str, Any]   # <-- add this
     output: Dict[str, Any]          # swagger output ONLY

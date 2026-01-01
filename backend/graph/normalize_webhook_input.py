@@ -13,6 +13,7 @@ def normalize_webhook_input(state: GraphState) -> GraphState:
         "message": msg,
         "sessionId": body.get("application") or body.get("sessionId"),
         "status": (body.get("appData") or {}).get("status"),
+        "spec": (body.get("appData") or {}).get("spec"),
         "myNameIs": "Argonaut",
     }
     logger.info("normalize_webhook_input: message=%r sessionId=%r", out.get("message"), out.get("sessionId"))

@@ -8,7 +8,7 @@
     const [apps, setApps] = React.useState([]);
     const [selectedApp, setSelectedApp] = React.useState(appName || "");
     const [messages, setMessages] = React.useState([]);
-    const [input, setInput] = React.useState("");
+    const [input, setInput] = React.useState("what is wrong with this app?");
     const [loading, setLoading] = React.useState(false);
     const [backendUrl, setBackendUrl] = React.useState(
       () => window.localStorage.getItem("argoChatBackendUrl") || ""
@@ -45,6 +45,22 @@
       } catch (_) {
         return false;
       }
+    };
+
+    const renderText = (text) => {
+      const inputText = String(text || "");
+      const urlRegex = /(https?:\/\/[^\s]+)/g;
+      const parts = inputText.split(urlRegex);
+      return parts.map((part, idx) => {
+        if (urlRegex.test(part)) {
+          return React.createElement(
+            "a",
+            { key: idx, href: part, target: "_blank", rel: "noopener noreferrer" },
+            part
+          );
+        }
+        return part;
+      });
     };
 
     const selectApp = (nextApp, opts = {}) => {
@@ -368,7 +384,7 @@
               React.createElement("div", { style: { display: "flex", alignItems: "center", gap: "8px", marginBottom: "4px" } },
                 React.createElement("strong", null, `${msg.user}:`)
               ),
-              msg.text
+              renderText(msg.text)
             )
           )
         ),

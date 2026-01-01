@@ -319,7 +319,7 @@
         "text": "={{ $json.message }}",
         "hasOutputParser": true,
         "options": {
-          "systemMessage": "You are an intelligent router. Choose which agent to send the user's query to.\n\nAgents:\n1. argo-status-expert: Handles sync, health, operation status, app conditions. use this to find what is wrong with applications.\n2. argo-api-expert: Handles YAML manifests, pod logs, resource trees, deployment debugging. use this to find issues with specific resources.\n3. argo-output-analyzer: Handles the output of the api request that the user runs in the browser\n\nRespond in this JSON format:\n{\n  \"agent\": \"<agent-name>\",\n  \"reason\": \"<brief reason>\"\n}"
+          "systemMessage": "You are an intelligent router. Choose which agent to send the user's query to.\n\nAgents:\n1. argo-status-expert: Handles sync, health, operation status, app conditions. use this to find what is wrong with applications.\n2. argo-api-expert: Handles YAML manifests, pod logs, resource trees, deployment debugging. use this to find issues with specific resources.\n3. argo-spec-expert: Handles application spec questions (source, destination, syncPolicy).\n4. argo-output-analyzer: Handles the output of the api request that the user runs in the browser\n\nRespond in this JSON format:\n{\n  \"agent\": \"<agent-name>\",\n  \"reason\": \"<brief reason>\"\n}"
         }
       },
       "type": "@n8n/n8n-nodes-langchain.agent",

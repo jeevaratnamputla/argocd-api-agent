@@ -9,6 +9,7 @@ from graph.router import router_agent, route_by_agent
 
 from graph.session import add_sessionId
 from graph.argocd_app_status_expert import argocd_app_status_expert
+from graph.argocd_app_spec_expert import argocd_app_spec_expert
 
 from graph.swagger_api_getter import swagger_api_getter
 from graph.swagger_cleanup import swagger_drop_body_if_get
@@ -32,9 +33,11 @@ def build_graph():
     # --- Status path ---
     g.add_node("add_sessionId", add_sessionId)
     g.add_node("argocd_app_status_expert", argocd_app_status_expert)
+    g.add_node("argocd_app_spec_expert", argocd_app_spec_expert)
 
     g.add_edge("add_sessionId", "argocd_app_status_expert")
     g.add_edge("argocd_app_status_expert", END)
+    g.add_edge("argocd_app_spec_expert", END)
 
     # --- Swagger path ---
     g.add_node("swagger_api_getter", swagger_api_getter)
@@ -68,6 +71,7 @@ from graph.router import router_agent, route_by_agent
 
 from graph.session import add_sessionId
 from graph.argocd_app_status_expert import argocd_app_status_expert
+from graph.argocd_app_spec_expert import argocd_app_spec_expert
 
 from graph.swagger_api_getter import swagger_api_getter
 from graph.api_output_analyzer import api_output_analyzer
@@ -88,9 +92,11 @@ def build_graph():
     # --- Status path ---
     g.add_node("add_sessionId", add_sessionId)
     g.add_node("argocd_app_status_expert", argocd_app_status_expert)
+    g.add_node("argocd_app_spec_expert", argocd_app_spec_expert)
 
     g.add_edge("add_sessionId", "argocd_app_status_expert")
     g.add_edge("argocd_app_status_expert", END)
+    g.add_edge("argocd_app_spec_expert", END)
 
     # --- Swagger path ---
     g.add_node("swagger_api_getter", swagger_api_getter)
