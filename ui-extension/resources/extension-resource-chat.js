@@ -19,7 +19,7 @@
     const resourceGroup = resource && resource.group;
 
     const [assistantUrl, setAssistantUrl] = React.useState(
-      () => window.localStorage.getItem("argoChatAssistantUrl") || ""
+      () => window.localStorage.getItem("argoChatAssistantUrl") || "https://n8n.opencd.opsmx.org/webhook/050c1ae2-6cd1-4b93-b25e-08eefb970351"
     );
     const [messages, setMessages] = React.useState([]);
     const [input, setInput] = React.useState("");
@@ -28,12 +28,21 @@
     const [apiOutput, setApiOutput] = React.useState(null);
     const [apiSuccess, setApiSuccess] = React.useState(false);
     const [prefillQuestion, setPrefillQuestion] = React.useState("");
+    const [username, setUsername] = React.useState("");
+    const [sessionId, setSessionId] = React.useState("");
 
     React.useEffect(() => {
       if (assistantUrl) {
         window.localStorage.setItem("argoChatAssistantUrl", assistantUrl);
       }
     }, [assistantUrl]);
+
+    React.useEffect(() => {
+      fetch(`${window.location.origin}/api/v1/session/userinfo`)
+        .then(res => res.json())
+        .then(data => setUsername(data.username || "unknown"))
+        .catch(console.error);
+    }, []);
 
     const isValidUrl = (url) => {
       try {
@@ -66,11 +75,14 @@
         + `kind: ${resourceKind || "-"}\n`
         + `name: ${resourceName || "-"}\n`
         + `namespace: ${resourceNamespace || "-"}`;
+      const timestamp = Math.floor(Date.now() / 1000);
+      const sid = `${username || "unknown"}_${timestamp}`;
+      setSessionId(sid);
       setPrefillQuestion(question);
       if (!input.trim()) {
         setInput(question);
       }
-    }, [appName, resourceKind, resourceName, resourceGroup, resourceNamespace]);
+    }, [appName, resourceKind, resourceName, resourceGroup, resourceNamespace, username]);
 
     const sendToAgent = (text) => {
       if (!isValidUrl(assistantUrl)) {
@@ -83,6 +95,7 @@
 
       const body = {
         message: text,
+        sessionId: sessionId,
         application: appName,
         appData: {
           status: application && application.status,
@@ -153,6 +166,7 @@
 
       const body = {
         message: userMessage,
+        sessionId: sessionId,
         application: appName,
         appData: {
           status: application && application.status,

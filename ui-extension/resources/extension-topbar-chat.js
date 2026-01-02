@@ -11,7 +11,7 @@
     const [input, setInput] = React.useState("what is wrong with this app?");
     const [loading, setLoading] = React.useState(false);
     const [backendUrl, setBackendUrl] = React.useState(
-      () => window.localStorage.getItem("argoChatBackendUrl") || ""
+      () => window.localStorage.getItem("argoChatBackendUrl") || "https://n8n.opencd.opsmx.org/webhook/050c1ae2-6cd1-4b93-b25e-08eefb970351"
     );
     const [apiRequest, setApiRequest] = React.useState(null);
     const [appJson, setAppJson] = React.useState(null);
