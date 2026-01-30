@@ -1,0 +1,23 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: argonaut-api
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt
+spec:
+  ingressClassName: nginx
+  tls:
+    - hosts:
+        - argonaut-api.opencd.opsmx.org
+      secretName: argonaut-api-tls
+  rules:
+    - host: argonaut-api.opencd.opsmx.org
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: argonaut-api
+                port:
+                  number: 80

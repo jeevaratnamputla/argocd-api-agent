@@ -1,0 +1,14 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: argonaut-api
+  labels:
+    app: argonaut-api
+spec:
+  type: ClusterIP
+  selector:
+    app: argonaut-api
+  ports:
+    - name: http
+      port: 80
+      targetPort: 5000

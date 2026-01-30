@@ -260,3 +260,18 @@ Below is an example of a simple extension:
 
 Example rendered extension:
 ![destination](../../assets/application-view-extension.png)
+
+## Argonaut Proxy Extension Mapping (example)
+
+The Argonaut chat extension posts through the Argo CD proxy path
+`/extensions/argonaut`. You can override the proxy base by setting
+`window.ArgonautProxyBase` before loading the extension bundle.
+
+```yaml
+# argocd-cm or argocd-cmd-params-cm
+# <proxy-extensions-key>:
+#   - id: argonaut
+#     path: /extensions/argonaut
+#     backend: https://exargonaut.sandbox.opsmx.net/webhook
+#     # ...additional settings as required by your Argo CD version
+```

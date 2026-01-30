@@ -1,0 +1,28 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: argonaut-api
+  labels:
+    app: argonaut-api
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: argonaut-api
+  template:
+    metadata:
+      labels:
+        app: argonaut-api
+    spec:
+      containers:
+        - name: argonaut-api
+          image: docker.io/gopalvithaljayanthi/argonaut-api:v1
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 5000
+          env:
+            - name: OPENAI_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: argonaut-api-secret
+                  key: OPENAI_API_KEY
