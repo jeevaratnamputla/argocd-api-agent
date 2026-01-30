@@ -1,8 +1,8 @@
 fastapi==0.115.0
 uvicorn[standard]==0.30.6
 pydantic==2.8.2
-langchain-openai==0.1.25
-langchain-core==0.2.43
-langchain-community==0.2.15
-langgraph==0.2.15
+langchain-openai==0.2.12
+langchain-core==0.3.81
+langchain-community==0.3.15
+langgraph==0.2.55
 faiss-cpu==1.8.0
