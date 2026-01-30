@@ -18,6 +18,8 @@ spec:
         - name: argonaut-api
           image: docker.io/gopalvithaljayanthi/argonaut-api:v1
           imagePullPolicy: IfNotPresent
+          securityContext:
+            runAsNonRoot: true
           ports:
             - containerPort: 5000
           env:
