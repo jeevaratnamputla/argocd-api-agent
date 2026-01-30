@@ -20,10 +20,14 @@ log = logging.getLogger("argocd-api-agent")
 app = FastAPI()
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],   # ok for dev; for prod, restrict to your Argo CD origin
+    allow_origins=[
+        "http://localhost:3000",  # Local development
+        "http://localhost:8080",  # ArgoCD default port
+        # Add your ArgoCD domain here, e.g., "https://argocd.yourdomain.com"
+    ],
     allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=["GET", "POST", "PUT", "DELETE"],
+    allow_headers=["Content-Type", "Authorization"],
 )
 
 compiled_graph = build_graph()
