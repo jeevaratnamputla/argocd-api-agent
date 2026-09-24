@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import logging
+import os
 from typing import Any, Dict
 
 from fastapi import FastAPI, Request
@@ -17,13 +18,16 @@ logging.basicConfig(
 )
 log = logging.getLogger("argocd-api-agent")
 
+_raw_origins = os.getenv("CORS_ALLOWED_ORIGINS", "")
+allow_origins: list[str] = [o.strip() for o in _raw_origins.split(",") if o.strip()]
+
 app = FastAPI()
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],   # ok for dev; for prod, restrict to your Argo CD origin
+    allow_origins=allow_origins,
     allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=["GET", "POST"],
+    allow_headers=["Content-Type", "Authorization"],
 )
 
 compiled_graph = build_graph()
